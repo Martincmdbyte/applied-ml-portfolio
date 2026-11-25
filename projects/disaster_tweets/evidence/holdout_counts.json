@@ -1,0 +1,28 @@
+{
+  "positive_class": "disaster-topic",
+  "rows": "actual",
+  "columns": "predicted",
+  "label_order": [
+    0,
+    1
+  ],
+  "selected": "distilbert",
+  "counts": [
+    [
+      760,
+      100
+    ],
+    [
+      141,
+      496
+    ]
+  ],
+  "input_labeled_rows": 7613,
+  "conflicting_keys": 18,
+  "rows_in_conflicts": 56,
+  "unique_consistent_texts": 7483,
+  "fit": 4489,
+  "validation": 1497,
+  "labeled_holdout": 1497,
+  "unlabeled_rows": 3263
+}

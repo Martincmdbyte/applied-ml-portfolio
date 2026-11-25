@@ -1,0 +1,18 @@
+{
+  "raw_rows": 48204,
+  "distinct_hours": 40575,
+  "excess_timestamp_rows": 7629,
+  "exact_duplicate_rows": 17,
+  "conflicting_hourly_volume": 0,
+  "missing_clock_hours": 11976,
+  "first": "2012-10-02 09:00:00",
+  "last": "2018-09-30 23:00:00",
+  "day_hours": 20150,
+  "night_hours": 20425,
+  "day_mean": 4795.390471,
+  "night_mean": 1806.170135,
+  "weekday_day_mean": 5220.2,
+  "weekend_day_mean": 3738.5,
+  "day_share_over_5000": 0.429,
+  "night_share_over_5000": 0.052
+}

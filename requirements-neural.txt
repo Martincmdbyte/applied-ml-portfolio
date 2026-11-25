@@ -1,0 +1,9 @@
+# Optional environment only. Install separately from requirements.txt.
+# Versions of the neural frameworks used in the archived training runs.
+tensorflow==2.21.0
+tf-keras==2.21.0
+transformers==4.57.6
+numpy>=1.26,<2.3
+pandas==2.2.3
+scikit-learn>=1.6,<1.9
+matplotlib>=3.9,<3.11
