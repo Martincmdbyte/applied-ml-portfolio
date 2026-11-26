@@ -1,12 +1,8 @@
-# Disaster-tweet classification
+# Classifying disaster tweets
 
-**Question:** Once exact duplicates and conflicting labels are removed, does a pretrained language model distinguish disaster-related messages better than a simple word-based classifier?
+A simple TF-IDF classifier scored **0.716 F1** on the labeled holdout. DistilBERT reached **0.805**. It caught 496 of the 637 messages labeled as disaster-related, missed 141, and flagged 100 messages labeled as unrelated. The label tells us what a tweet is about; it doesn't verify whether an event happened.
 
-On the labeled holdout, DistilBERT achieved **F1 0.805**, compared with **0.716** for TF-IDF logistic regression. The model classified 496 of 637 disaster-labeled messages correctly; it missed 141 and flagged 100 non-disaster messages. This is classification of an annotated topic, not verification that a reported event happened.
-
-[Open the executable walkthrough](walkthrough.ipynb) · [CPU baseline](baseline.py) · [Neural comparison](train_networks.py) · [Saved score table](evidence/model_comparison.csv)
-
-![Model comparison showing validation and labeled holdout F1](figures/model_comparison.png)
+![Validation and holdout F1 for six models](figures/model_comparison.png)
 
 | Model | Validation F1 | Labeled holdout F1 |
 |---|---:|---:|
@@ -15,34 +11,25 @@ On the labeled holdout, DistilBERT achieved **F1 0.805**, compared with **0.716*
 | Pooled embeddings | 0.735 | 0.727 |
 | Dense network | 0.761 | 0.733 |
 | Bidirectional LSTM | 0.727 | 0.721 |
-| DistilBERT | **0.791** | **0.805** |
+| DistilBERT | 0.791 | 0.805 |
 
-The majority baseline has zero positive-class F1 because the most common fit label is non-disaster. It still classified about 57% of the holdout correctly. The F1 comparison gives a more useful account of disaster-topic detection.
+The most common training label was “not a disaster.” A model that always picked it got about 57% accuracy while catching zero disaster tweets. That's why the comparison uses F1 for the disaster class.
 
-## Design
+## What went into the split
 
-- Start from 7,613 labeled records. Normalize case, HTML entities and whitespace to form exact-text keys. Remove all 56 rows belonging to the 18 contradictory-label keys; keep one row per remaining key. This leaves 7,483 distinct consistent messages.
-- Stratify the split: 4,489 fit, 1,497 validation, 1,497 labeled holdout. Learn the TF-IDF vocabulary only from fit text. ID, keyword and location are not predictors. The pretrained tokenizer gets raw text.
-- Select the model using validation disaster-class F1. Reconstruct its labeled holdout from **760 true negatives, 100 false positives, 141 false negatives and 496 true positives**. The separate 3,263-row competition test file has no labels in this work; no leaderboard score is claimed.
+The run started with 7,613 labeled rows. It compared messages after normalizing case, whitespace and HTML entities, dropped the 56 rows where matching text had conflicting labels, and kept one copy of each remaining message. That left 4,489 fit, 1,497 validation, and 1,497 holdout rows. The word vocabulary was learned from the fit set only.
 
-## Reproduce
+This avoids exact-text overlap. It doesn't guarantee that paraphrases or tweets about the same event landed in the same split. The competition's separate test file had no labels here, so the results above are from the labeled holdout.
 
-```bash
-# From the repository root, with requirements.txt installed
+## Try it
+
+Open [the notebook](walkthrough.ipynb) or run from the repository root:
+
+```sh
 python -m projects.disaster_tweets.report
 python -m projects.disaster_tweets.baseline
 ```
 
-The first command checks the historical winner’s metrics from its [confusion counts](evidence/holdout_counts.json). The other model scores are preserved as the four-decimal aggregate values reported at the time, not independently recomputed predictions. The second command trains a new baseline on 51 original fictional messages, including deliberate duplicates. Its score is a pipeline check, not evidence about real disasters.
+The first command checks the winner's score from the [saved confusion matrix](evidence/holdout_counts.json). The second runs the baseline on fictional messages. To use the real data, get `train.csv` from [Kaggle's Natural Language Processing with Disaster Tweets competition](https://www.kaggle.com/competitions/nlp-getting-started/data) and pass its path with `--csv`.
 
-To rerun the baseline on the real data, obtain `train.csv` from [Natural Language Processing with Disaster Tweets, Kaggle](https://www.kaggle.com/competitions/nlp-getting-started/data). Place it in a local folder and run:
-
-```bash
-python -m projects.disaster_tweets.baseline --csv data/raw/disaster_tweets/train.csv --out outputs/tweet_full
-```
-
-For the neural comparison use a separate Python 3.12 environment with `requirements-neural.txt`, then run `python -m projects.disaster_tweets.train_networks --csv data/raw/disaster_tweets/train.csv`. A GPU is recommended. First use downloads [DistilBERT base uncased](https://huggingface.co/distilbert/distilbert-base-uncased). The original run used TensorFlow 2.21.0, tf-keras 2.21.0 and Transformers 4.57.6. The optional refactor was syntax-checked; the full neural comparison was not retrained in this release. No competition texts, IDs, weights or submissions are included.
-
-## What the split does and does not test
-
-“Flood” can describe literal floodwater, an inbox or an emotional reaction. A word-based classifier can miss that distinction. The sample comparison supports better held-out performance for DistilBERT; it does not prove precisely which cues each model used. Normalizing exact messages cannot prevent related events, paraphrases or authors appearing on both sides. A stronger follow-up would hold out entire events or a later time period.
+[train_networks.py](train_networks.py) takes the same `--csv` argument for the optional neural comparison. It needs a separate Python 3.12 environment with `requirements-neural.txt` and downloads pretrained DistilBERT weights on first use. The historical model comparison came from the Dataquest NLP capstone; it was not retrained for this version.

@@ -18,27 +18,40 @@ def key(text):
     return " ".join(html.unescape(text).casefold().split())
 
 def prepare(frame):
-    if not {"text","target"}.issubset(frame.columns):
-        raise ValueError("A labeled CSV must contain 'text' and 'target'. The competition test.csv is unlabeled.")
-    d = frame.loc[:,["text","target"]].copy()
-    if d.text.isna().any() or not d.text.map(lambda v:isinstance(v,str) and bool(key(v))).all():
-        raise ValueError("A message is missing or empty.")
-    if not d.target.isin([0,1]).all():
+    if not {"text", "target"}.issubset(frame.columns):
+        raise ValueError("Expected 'text' and 'target'. The competition test.csv is unlabeled.")
+
+    messages = frame.loc[:, ["text", "target"]].copy()
+    if not messages["target"].isin([0, 1]).all():
         raise ValueError("Labels must be numeric 0 or 1.")
-    d["key"] = d.text.map(key)
-    conflicts = d.groupby("key").target.nunique().loc[lambda s:s.gt(1)].index
-    bad = d.key.isin(conflicts)
-    clean = d.loc[~bad].drop_duplicates("key").reset_index(drop=True)
-    meta = {"input_rows":len(d),"conflicting_keys":len(conflicts),"rows_in_conflicts":int(bad.sum()),
-            "duplicate_rows_dropped_after_conflicts":int((~bad).sum()-len(clean)),
-            "unique_consistent_texts":len(clean)}
-    return clean, meta
+    if not messages["text"].map(lambda text: isinstance(text, str)).all():
+        raise ValueError("A message is missing or empty.")
+
+    messages["key"] = messages["text"].map(key)
+    if messages["key"].eq("").any():
+        raise ValueError("A message is missing or empty.")
+
+    # Identical text with two labels has no clear answer, so remove both labels.
+    label_counts = messages.groupby("key")["target"].nunique()
+    conflicting_keys = label_counts[label_counts > 1].index
+    has_conflict = messages["key"].isin(conflicting_keys)
+    consistent = messages.loc[~has_conflict]
+    clean = consistent.drop_duplicates("key").reset_index(drop=True)
+    audit = {
+        "input_rows": len(messages),
+        "conflicting_keys": len(conflicting_keys),
+        "rows_in_conflicts": int(has_conflict.sum()),
+        "duplicate_rows_dropped_after_conflicts": len(consistent) - len(clean),
+        "unique_consistent_texts": len(clean),
+    }
+    return clean, audit
+
 
 def split(clean):
     pool, test = train_test_split(clean, test_size=.20, stratify=clean.target, random_state=100)
     fit, val = train_test_split(pool, test_size=.25, stratify=pool.target, random_state=100)
-    for a,b in [(fit,val),(fit,test),(val,test)]:
-        if set(a.key) & set(b.key):
+    for left, right in [(fit, val), (fit, test), (val, test)]:
+        if set(left["key"]) & set(right["key"]):
             raise ValueError("Normalized message occurs in more than one partition.")
     return fit, val, test
 
@@ -73,4 +86,5 @@ if __name__ == "__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--csv",type=Path,default=EXAMPLE)
     p.add_argument("--out",type=Path,default=Path("outputs/tweet_baseline"))
-    a=p.parse_args();run(a.csv,a.out)
+    args = p.parse_args()
+    run(args.csv, args.out)

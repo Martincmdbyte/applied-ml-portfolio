@@ -34,10 +34,18 @@ def analyze(raw):
     if not np.isfinite(vol).all() or vol.lt(0).any() or (vol % 1 != 0).any():
         raise ValueError("Traffic counts should be nonnegative integers.")
     df["traffic_volume"]=vol.astype("int64")
-    conflicts=df.groupby("date_time").traffic_volume.nunique().gt(1)
-    if conflicts.any():
-        raise ValueError(f"{int(conflicts.sum())} timestamps have conflicting vehicle counts; resolve before aggregation.")
-    hours=df[["date_time","traffic_volume"]].drop_duplicates("date_time").copy().sort_values("date_time")
+    counts_per_timestamp = df.groupby("date_time")["traffic_volume"].nunique()
+    conflicts = counts_per_timestamp[counts_per_timestamp > 1]
+    if not conflicts.empty:
+        raise ValueError(f"{len(conflicts)} timestamps have conflicting vehicle counts.")
+
+    # Use an hour once for the traffic chart, regardless of its weather labels.
+    hours = (
+        df[["date_time", "traffic_volume"]]
+        .drop_duplicates("date_time")
+        .sort_values("date_time")
+        .copy()
+    )
     hours["hour"]=hours.date_time.dt.hour
     hours["weekday"]=hours.date_time.dt.dayofweek
     hours["period"]=np.where(hours.weekday.lt(5),"weekday","weekend")
@@ -60,14 +68,24 @@ def analyze(raw):
         index=range(7,19),columns=["weekday","weekend"]).reset_index()
     # One observation per timestamp for the expected volume; one observation per
     # (timestamp, label) for weather. Multiple labels may describe the same hour.
-    base=day.groupby(["weekday","hour"]).traffic_volume.mean().rename("expected_volume").reset_index()
-    types=df[["date_time","weather_description"]].drop_duplicates()
-    weather=types.merge(day,on="date_time",validate="many_to_one")
-    weather=weather.merge(base,on=["weekday","hour"],validate="many_to_one")
-    weather["residual"]=weather.traffic_volume-weather.expected_volume
-    by_category=weather.groupby("weather_description").agg(mean_volume=("traffic_volume","mean"),
-                 n_hours=("traffic_volume","size"), mean_residual=("residual","mean")).reset_index()
-    return quality,profile,by_category.sort_values("mean_volume",ascending=False)
+    expected = (
+        day.groupby(["weekday", "hour"])["traffic_volume"]
+        .mean()
+        .rename("expected_volume")
+        .reset_index()
+    )
+    weather_labels = df[["date_time", "weather_description"]].drop_duplicates()
+    weather = weather_labels.merge(day, on="date_time", validate="many_to_one")
+    weather = weather.merge(expected, on=["weekday", "hour"], validate="many_to_one")
+    weather["residual"] = weather["traffic_volume"] - weather["expected_volume"]
+
+    by_category = weather.groupby("weather_description", as_index=False).agg(
+        mean_volume=("traffic_volume", "mean"),
+        n_hours=("traffic_volume", "size"),
+        mean_residual=("residual", "mean"),
+    )
+    return quality, profile, by_category.sort_values("mean_volume", ascending=False)
+
 
 def plot_profile(prof,path,title):
     setup_plot()
@@ -76,12 +94,15 @@ def plot_profile(prof,path,title):
         ax.plot(prof.hour,prof[field],label=label,color=color,marker=marker,lw=2.4,ms=4.5)
     ax.set(title=title,xlabel="Local reporting hour",ylabel="Mean vehicles per observed hour",
            xticks=range(7,19),xticklabels=[f"{i:02d}:00" for i in range(7,19)])
-    ax.tick_params(axis="x",labelrotation=35);ax.set_ylim(bottom=0)
+    ax.tick_params(axis="x", labelrotation=35)
+    ax.set_ylim(bottom=0)
     ax.grid(axis="y",alpha=.18);ax.legend(frameon=False,loc="lower right")
-    fig.tight_layout();save_plot(fig,path)
+    fig.tight_layout()
+    save_plot(fig, path)
 
 def run(csv,out):
-    out=Path(out);out.mkdir(parents=True,exist_ok=True)
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
     quality,profile,weather=analyze(load(csv))
     kind="fictional fixture" if Path(csv).resolve()==EXAMPLE.resolve() else "supplied CSV"
     write_json(out/"quality.json",{"input":kind,**quality})
@@ -94,4 +115,5 @@ def run(csv,out):
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--csv",type=Path,default=EXAMPLE)
     p.add_argument("--out",type=Path,default=Path("outputs/traffic_analysis"))
-    a=p.parse_args();run(a.csv,a.out)
+    args = p.parse_args()
+    run(args.csv, args.out)

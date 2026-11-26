@@ -1,45 +1,26 @@
 # When does westbound I-94 get busy?
 
-**Question:** Is high traffic better characterized by the clock or by weather labels in the historical readings from station 301?
+At one Minnesota counting station, westbound traffic averaged **6,241 vehicles at 16:00 on weekdays**. The weekday daytime average was 5,220 vehicles per observed hour, compared with 3,739 on weekends. This measures how many vehicles passed the station. It doesn't measure their speed or how long anyone spent in traffic.
 
-On weekdays the average for 07:00 was **6,061 vehicles/hour**, with the highest daytime mean at **16:00 (6,241)**. Weekend daytime traffic was lower and flatter: **3,739 vehicles/hour** across observed weekend daytime hours versus **5,220** on weekdays. These are observed flows at one westbound station, not road speed, journey time or congestion across the entire interstate.
+![Daytime traffic profiles for weekdays and weekends](figures/weekday_weekend.png)
 
-[Open the executable walkthrough](walkthrough.ipynb) · [Analysis code](analyze.py) · [Historical aggregate tables](evidence/)
+## Why count hours instead of rows?
 
-![Two lines comparing weekday and weekend westbound traffic profiles](figures/weekday_weekend.png)
+The file has 48,204 rows but only 40,575 distinct timestamps. An hour can show up more than once because it has more than one weather label. The vehicle count agrees across those repeats, so the main chart counts each hour once. Missing hours stay missing.
 
-## Why the row count matters
+One hour labeled “shower snow” recorded 5,664 vehicles, the highest raw mean among the weather labels. But that was only one hour, and it was about 365 vehicles **below** the typical count for that same weekday and hour. The weather comparison subtracts that weekday-and-hour average before grouping by label. That puts the observation in context without treating it as evidence that snow caused traffic to drop.
 
-The source contains **48,204 rows but only 40,575 distinct local clock hours**. Some hours have several weather descriptions. The vehicle count was consistent within each repeated timestamp, so using one count per hour avoids weighting those hours several times. Of the observed hours, 20,150 fell between 07:00 and 18:59 and 20,425 fell outside that window. Another 11,976 possible local clock hours between the endpoints did not appear; missing observations were not turned into zeros.
+## Run it
 
-For weather, deduplicate each (timestamp, description) pair. An hour with both rain and clouds may count once in each category, so category sample sizes need not add up to total hours. To see how much high means reflect the clock, subtract the average for the same weekday and hour before summarizing each label.
+Open [the notebook](walkthrough.ipynb), or run these from the repository root:
 
-| Weather description | Mean vehicles/hour | Observed hours | Mean difference from matching weekday/hour |
-|---|---:|---:|---:|
-| Proximity thunderstorm with drizzle | 5,121.8 | 6 | +32.3 |
-| Light rain and snow | 5,579.8 | 4 | +64.3 |
-| Shower snow | 5,664.0 | 1 | −365.4 |
-
-The largest raw weather mean comes from a single observation. It was actually below the typical flow for that weekday and time. This is an in-sample descriptive adjustment; it does not estimate the causal effect of snow.
-
-## Reproduce
-
-```bash
-# From the repository root
+```sh
 python -m projects.i94_traffic.report
 python -m projects.i94_traffic.analyze
 ```
 
-The first command rebuilds the real weekday/weekend plot from [the saved historical hour profile](evidence/daytime_hour_profile.csv). The second runs the full transformation on a 16-row fictional fixture. Three entries describe the same Monday 07:00 count of 300, and a later Monday 07:00 reports 380. The correct two-Monday mean is (300 + 380) / 2 = 340, not a mean weighted three times toward 300. The pipeline deliberately rejects two different volumes for the same timestamp.
+The first command redraws the chart from [saved averages](evidence/daytime_hour_profile.csv). The second runs the cleaning on a small fictional CSV. In that example one Monday at 07:00 has three weather entries but only one count of 300. Another Monday has 380. The average is 340, since there are two Mondays in that calculation.
 
-For the real dataset, download the original ZIP from [UCI](https://archive.ics.uci.edu/dataset/492/metro+interstate+traffic+volume) and pass the downloaded archive to the same analysis:
+To rerun on the full dataset, download the [UCI ZIP](https://archive.ics.uci.edu/dataset/492/metro+interstate+traffic+volume) and pass its path with `--csv`. The script accepts the inner compressed file or the plain CSV too.
 
-```bash
-python -m projects.i94_traffic.analyze --csv data/raw/metro_interstate_traffic_volume.zip --out outputs/traffic_full
-```
-
-The argument also accepts the inner `.csv.gz` or the extracted CSV. It writes a distinct-hour audit, the hourly weekday/weekend profile, per-description sample sizes, time-adjusted differences and a chart. The full raw file is not bundled; the historical published results were taken from the saved full-data run. The new code was exercised on the fixture and on a ZIP with the UCI file layout.
-
-## Source and scope
-
-John Hogue (2019), [Metro Interstate Traffic Volume](https://doi.org/10.24432/C5X60B), UCI Machine Learning Repository, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The included tables are derived, rounded summaries of the October 2012–September 2018 Minnesota measurements. The fixture is separate fictional data. Holidays, seasonal coverage, missing hours and autocorrelation affect interpretation; the analysis does not make a real-time traffic forecast.
+Data: John Hogue, [Metro Interstate Traffic Volume](https://doi.org/10.24432/C5X60B), UCI Machine Learning Repository (2019), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The hourly measurements cover October 2012 to September 2018. This project started in Dataquest's Python visualization course.

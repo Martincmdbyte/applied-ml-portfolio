@@ -18,14 +18,25 @@ def score(labels, probabilities):
         raise ValueError("Expected one probability per binary label, with both classes present.")
     if not np.isfinite(probabilities).all() or ((probabilities < 0) | (probabilities > 1)).any():
         raise ValueError("Probabilities must be finite and within [0, 1].")
-    tn, fp, fn, tp = (int(v) for v in confusion_matrix(labels, probabilities >= 0.5, labels=[0, 1]).ravel())
+    predicted_pneumonia = probabilities >= 0.5
+    matrix = confusion_matrix(labels, predicted_pneumonia, labels=[0, 1])
+    tn, fp, fn, tp = map(int, matrix.ravel())
     recall = tp / (tp + fn)
     specificity = tn / (tn + fp)
-    return {"tn": tn, "fp": fp, "fn": fn, "tp": tp,
-            "accuracy": (tn + tp) / len(labels), "positive_recall": recall,
-            "specificity": specificity, "precision": tp / (tp + fp) if tp + fp else 0.0,
-            "balanced_accuracy": (recall + specificity) / 2,
-            "f1": 2*tp / (2*tp + fp + fn), "roc_auc": float(roc_auc_score(labels, probabilities))}
+    return {
+        "tn": tn,
+        "fp": fp,
+        "fn": fn,
+        "tp": tp,
+        "accuracy": (tn + tp) / len(labels),
+        "positive_recall": recall,
+        "specificity": specificity,
+        "precision": tp / (tp + fp) if tp + fp else 0.0,
+        "balanced_accuracy": (recall + specificity) / 2,
+        "f1": 2 * tp / (2 * tp + fp + fn),
+        "roc_auc": float(roc_auc_score(labels, probabilities)),
+    }
+
 
 def draw(results, path):
     setup_plot()
@@ -44,7 +55,8 @@ def draw(results, path):
     fig.suptitle("How each model classified the same 624 images", fontsize=15, fontweight="bold")
     fig.text(.5, .012, "Numbers are counts. Darker cells are larger fractions of their actual class.",
              ha="center", color="#46565E", fontsize=9)
-    fig.tight_layout(rect=[0, .06, 1, .92]); save_plot(fig, path)
+    fig.tight_layout(rect=[0, 0.06, 1, 0.92])
+    save_plot(fig, path)
 
 def run(out):
     out = Path(out)
@@ -54,7 +66,9 @@ def run(out):
     results = {m: score(frame.label, frame[f"{m}_probability"]) for m in MODELS}
     for m, v in results.items():
         previous = record["test"][m]
-        assert [[v["tn"], v["fp"]], [v["fn"], v["tp"]]] == previous["confusion_matrix"]
+        counts = [[v["tn"], v["fp"]], [v["fn"], v["tp"]]]
+        if counts != previous["confusion_matrix"]:
+            raise ValueError(f"Archived confusion matrix disagrees with scores: {m}")
         for metric in ["accuracy", "balanced_accuracy", "precision", "f1", "roc_auc"]:
             if not np.isclose(v[metric], previous[metric], atol=1e-6, rtol=0):
                 raise ValueError(f"Archived scores and summary disagree: {m} {metric}")
