@@ -25,3 +25,14 @@ python -m unittest discover -s tests -v
 The first three reports write charts and JSON under `outputs/`. The small projects can print the saved tables or take a local course CSV. Their READMEs show which setting to edit for a local file. The raw course datasets and model weights are not bundled.
 
 The projects are AI-assisted adaptations of work run during Dataquest study sessions. The original course runs supplied the saved results. The scripts, checks and walkthroughs here were prepared with AI assistance; see each project for what can be rerun from the files provided.
+
+## Capstone projects
+
+Each study includes its own run instructions, prediction script, and saved evaluation results.
+
+| Project | Result |
+| --- | --- |
+| [Crop disease detection in Ghana](projects/ghana_crop_disease/) | Tiling raised correct-label recall on small disease boxes from 2.8% to 15.5%. Overall mAP at IoU 0.50 stayed below 1%. |
+| [Voice commands in noisy recordings](projects/noisy_voice_commands/) | Training on a mix of both audio conditions raised very-noisy accuracy from 96.0% to 97.9%. |
+| [Major and minor chord recognition](projects/major_minor_chords/) | Triad-fit features reached 94.0% accuracy on held-out recording families. |
+| [Melbourne house price prediction](projects/melbourne_house_prices/) | The model reduced mean absolute error from A$300,731 to A$148,517 on later sales. |
