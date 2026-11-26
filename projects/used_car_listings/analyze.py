@@ -1,4 +1,4 @@
-"""Clean the Dataquest used-car CSV and compare asking prices by brand."""
+"""Clean the used-car CSV and compare asking prices by brand."""
 import argparse
 from pathlib import Path
 
