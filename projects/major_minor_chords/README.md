@@ -25,7 +25,18 @@ The set contains 250 major and 252 minor clips across eight filename families. T
 
 ## Run it
 
-Use Python 3.10 or later. The evaluation uses a local collection called `shords_dataset`. Point `--data` at a directory with `major/` and `minor/` WAV folders. The exact public source for this copy was unavailable. The prediction script accepts any WAV with one isolated chord.
+Use Python 3.10 or later. Download all 34 `shords_dataset-*.zip` files from the [dataset release](https://github.com/Martincmdbyte/applied-ml-portfolio/releases/tag/shords-dataset-v1) and extract them into the same directory. This recreates `shords_dataset/` with the original `major/` and `minor/` WAV folders. The original public source for this copy is unverified.
+
+If you have [GitHub CLI](https://cli.github.com/) installed and signed in, you can download and extract them from an empty folder in PowerShell.
+
+```powershell
+gh release download shords-dataset-v1 --repo Martincmdbyte/applied-ml-portfolio --pattern "shords_dataset-*.zip"
+Get-ChildItem -File -Filter "shords_dataset-*.zip" | ForEach-Object {
+    Expand-Archive -LiteralPath $_.FullName -DestinationPath . -Force
+}
+```
+
+From the chord project folder, point `--data` at the extracted `shords_dataset` folder. The prediction script accepts any WAV with one isolated chord.
 
 ```bash
 python -m pip install -r requirements.txt
