@@ -1,9 +1,10 @@
 """Clean the used-car CSV and compare asking prices by brand."""
-import argparse
 from pathlib import Path
 
 import pandas as pd
 
+# Set to Path("path/to/autos.csv") to analyze your own CSV.
+LISTINGS_CSV = None
 RECORDED_BRANDS = Path(__file__).with_name("recorded_brands.csv")
 COLUMN_NAMES = {
     "yearOfRegistration": "registration_year",
@@ -21,12 +22,11 @@ def read_listings(path):
         listings = pd.read_csv(path, encoding="latin1")
     listings = listings.rename(columns=COLUMN_NAMES).copy()
 
-    listings["price"] = pd.to_numeric(
-        listings["price"].astype("string").str.replace(r"[$,]", "", regex=True)
-    )
-    listings["odometer_km"] = pd.to_numeric(
-        listings["odometer"].astype("string").str.replace(",", "").str.removesuffix("km")
-    )
+    prices = listings["price"].astype("string").str.replace(r"[$,]", "", regex=True)
+    listings["price"] = pd.to_numeric(prices)
+
+    odometer = listings["odometer"].astype("string").str.replace(",", "")
+    listings["odometer_km"] = pd.to_numeric(odometer.str.removesuffix("km"))
     listings["registration_year"] = pd.to_numeric(listings["registration_year"])
     listings["damage"] = listings["damage"].map({"ja": "reported", "nein": "none reported"})
     listings["damage"] = listings["damage"].fillna("unknown")
@@ -50,16 +50,13 @@ def by_brand(listings):
     )
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("csv", nargs="?", type=Path, help="Optional local autos.csv")
-    args = parser.parse_args()
-    if args.csv is None:
+def main(path):
+    if path is None:
         print("Saved brand comparison from the course sample")
         print(pd.read_csv(RECORDED_BRANDS).to_string(index=False))
         return
 
-    raw = read_listings(args.csv)
+    raw = read_listings(path)
     priced, clean = filter_listings(raw)
     print(f"Read {len(raw):,} listings; {len(priced):,} after the price filter; "
           f"{len(clean):,} after the year filter.")
@@ -75,4 +72,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(LISTINGS_CSV)

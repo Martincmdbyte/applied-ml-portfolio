@@ -21,6 +21,6 @@ python -m projects.i94_traffic.analyze
 
 The first command redraws the chart from [saved averages](evidence/daytime_hour_profile.csv). The second runs the cleaning on a small fictional CSV. In that example one Monday at 07:00 has three weather entries but only one count of 300. Another Monday has 380. The average is 340, since there are two Mondays in that calculation.
 
-To rerun on the full dataset, download the [UCI ZIP](https://archive.ics.uci.edu/dataset/492/metro+interstate+traffic+volume) and pass its path with `--csv`. The script accepts the inner compressed file or the plain CSV too.
+To rerun on the full dataset, download the [UCI ZIP](https://archive.ics.uci.edu/dataset/492/metro+interstate+traffic+volume) and set `TRAFFIC_CSV` near the top of [analyze.py](analyze.py). The script accepts the inner compressed file or the plain CSV too.
 
 Data: John Hogue, [Metro Interstate Traffic Volume](https://doi.org/10.24432/C5X60B), UCI Machine Learning Repository (2019), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The hourly measurements cover October 2012 to September 2018. This project started in Dataquest's Python visualization course.

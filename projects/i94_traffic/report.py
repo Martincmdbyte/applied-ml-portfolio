@@ -1,5 +1,4 @@
 """Render the real-study profile from its archived aggregate counts and means."""
-import argparse
 import json
 from pathlib import Path
 import pandas as pd
@@ -8,8 +7,11 @@ from portfolio_style import write_json
 
 HERE=Path(__file__).resolve().parent
 
+OUTPUT_FOLDER = Path("outputs/i94_traffic")
+
 def run(out):
-    out=Path(out);origin=HERE/"evidence"
+    out = Path(out)
+    origin = HERE / "evidence"
     audit=json.loads((origin/"study_counts.json").read_text())
     profile=pd.read_csv(origin/"daytime_hour_profile.csv")
     if profile.hour.tolist()!=list(range(7,19)):
@@ -28,6 +30,7 @@ def run(out):
     plot_profile(profile,out/"weekday_weekend.png","Westbound I-94: weekday rush peaks and a flatter weekend")
     return summary
 
-if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--out",type=Path,default=Path("outputs/i94_traffic"))
-    print(run(p.parse_args().out))
+if __name__ == "__main__":
+    summary = run(OUTPUT_FOLDER)
+    peak = summary["weekday_peak"]
+    print(f"Weekday peak: {peak['mean_vehicles']:,.0f} vehicles at {peak['local_hour']:02d}:00")

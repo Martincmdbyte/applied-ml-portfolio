@@ -24,10 +24,10 @@ python -m projects.chest_xray.audit
 
 [audit.py](audit.py) reads the 624 [saved score rows](evidence/test_scores.csv), rebuilds the confusion matrices and checks the numbers against the original run. There are no X-rays or filenames in that table.
 
-To train from scratch, install `requirements-neural.txt` in a separate Python 3.12 environment. Point the training script at an extracted folder with `train/NORMAL`, `train/PNEUMONIA`, `test/NORMAL`, and `test/PNEUMONIA`:
+To train from scratch, install `requirements-neural.txt` in a separate Python 3.12 environment. Set `IMAGE_FOLDER` at the top of [train.py](train.py) to the extracted folder with `train/NORMAL`, `train/PNEUMONIA`, `test/NORMAL`, and `test/PNEUMONIA`:
 
 ```sh
-python -m projects.chest_xray.train --data data/raw/chest_xray --out outputs/xray_retrain
+python -m projects.chest_xray.train
 ```
 
 The original training ran on a Colab T4. This version checks the saved predictions; it doesn't include or retrain the weights by default.

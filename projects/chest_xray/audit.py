@@ -1,5 +1,4 @@
 """Recompute the image-level comparison from the included archived model scores."""
-import argparse
 import json
 from pathlib import Path
 import numpy as np
@@ -11,6 +10,8 @@ HERE = Path(__file__).resolve().parent
 MODELS = ("simple_cnn", "regularized_cnn", "resnet50")
 DISPLAY = {"simple_cnn": "Simple CNN", "regularized_cnn": "Regularized CNN", "resnet50": "ResNet50"}
 
+OUTPUT_FOLDER = Path("outputs/chest_xray")
+
 def score(labels, probabilities):
     labels = np.asarray(labels)
     probabilities = np.asarray(probabilities, dtype=float)
@@ -18,9 +19,10 @@ def score(labels, probabilities):
         raise ValueError("Expected one probability per binary label, with both classes present.")
     if not np.isfinite(probabilities).all() or ((probabilities < 0) | (probabilities > 1)).any():
         raise ValueError("Probabilities must be finite and within [0, 1].")
+    # Use the same threshold for each model so the error counts are comparable.
     predicted_pneumonia = probabilities >= 0.5
     matrix = confusion_matrix(labels, predicted_pneumonia, labels=[0, 1])
-    tn, fp, fn, tp = map(int, matrix.ravel())
+    (tn, fp), (fn, tp) = matrix.tolist()
     recall = tp / (tp + fn)
     specificity = tn / (tn + fp)
     return {
@@ -80,8 +82,6 @@ def run(out):
     return report
 
 if __name__ == "__main__":
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--out", type=Path, default=Path("outputs/chest_xray"))
-    args = p.parse_args()
-    report = run(args.out)
-    print(pd.DataFrame(report["models"]).T[["accuracy","positive_recall","specificity","f1","roc_auc"]].round(4))
+    report = run(OUTPUT_FOLDER)
+    columns = ["fp", "fn", "positive_recall", "specificity", "f1", "roc_auc"]
+    print(pd.DataFrame(report["models"]).T[columns].round(4).to_string())

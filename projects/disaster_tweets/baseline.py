@@ -1,5 +1,4 @@
 """Train a fit-only TF-IDF baseline on a local labeled CSV; exclude exact-text leakage."""
-import argparse
 import html
 from pathlib import Path
 import numpy as np
@@ -13,6 +12,10 @@ from portfolio_style import write_json
 
 HERE = Path(__file__).resolve().parent
 EXAMPLE = HERE / "examples/fictional_messages.csv"
+
+# Leave this on the fictional example, or point it to Kaggle's labeled train.csv.
+MESSAGE_CSV = EXAMPLE
+OUTPUT_FOLDER = Path("outputs/tweet_baseline")
 
 def key(text):
     return " ".join(html.unescape(text).casefold().split())
@@ -56,8 +59,9 @@ def split(clean):
     return fit, val, test
 
 def pipeline():
-    return make_pipeline(TfidfVectorizer(ngram_range=(1,2),min_df=2,max_features=20000),
-                         LogisticRegression(max_iter=1000,random_state=100))
+    words = TfidfVectorizer(ngram_range=(1, 2), min_df=2, max_features=20_000)
+    classifier = LogisticRegression(max_iter=1000, random_state=100)
+    return make_pipeline(words, classifier)
 
 def measures(y, pred):
     return {"accuracy":float(accuracy_score(y,pred)), "precision":float(precision_score(y,pred,zero_division=0)),
@@ -73,18 +77,21 @@ def run(source, out):
     for name,part in [("validation",val),("holdout",test)]:
         results[name] = {"tfidf_logistic":measures(part.target,model.predict(part.text)),
                          "majority":measures(part.target,np.full(len(part),majority))}
-    info = {"input":"fictional example; execution check only" if Path(source).resolve()==EXAMPLE.resolve()
-                     else "user-supplied labeled CSV",
-            "split_counts":{"fit":len(fit),"validation":len(val),"holdout":len(test)}, "audit":audit,
-            "model":"text only; vocabulary and weights fitted on fit partition","results":results}
+    input_name = "user-supplied labeled CSV"
+    if Path(source).resolve() == EXAMPLE.resolve():
+        input_name = "fictional example; execution check only"
+
+    info = {
+        "input": input_name,
+        "split_counts": {"fit": len(fit), "validation": len(val), "holdout": len(test)},
+        "audit": audit,
+        "model": "text only; vocabulary and weights fitted on fit partition",
+        "results": results,
+    }
     write_json(Path(out)/"baseline.json",info)
     print(f"{info['input']}; fit / validation / holdout: {len(fit)} / {len(val)} / {len(test)}")
     print("TF-IDF holdout positive-class F1:", round(results["holdout"]["tfidf_logistic"]["f1"],4))
     return info
 
 if __name__ == "__main__":
-    p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--csv",type=Path,default=EXAMPLE)
-    p.add_argument("--out",type=Path,default=Path("outputs/tweet_baseline"))
-    args = p.parse_args()
-    run(args.csv, args.out)
+    run(MESSAGE_CSV, OUTPUT_FOLDER)

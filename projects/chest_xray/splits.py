@@ -30,20 +30,28 @@ def index_images(root):
 def partition(frame, n_splits=5):
     if not {"label","split","group","sha256"}.issubset(frame.columns):
         raise ValueError("Missing image-manifest columns.")
-    train, test = (frame.loc[frame.split.eq(s)].copy() for s in ("train","test"))
+    train = frame.loc[frame["split"] == "train"].copy()
+    test = frame.loc[frame["split"] == "test"].copy()
     if train.empty or test.empty or train.label.nunique()!=2 or test.label.nunique()!=2:
         raise ValueError("Both supplied partitions need both classes.")
     conflict = frame.groupby("sha256").label.nunique()
     conflicts = set(conflict.index[conflict.gt(1)])
     if conflicts.intersection(test.sha256):
         raise ValueError("The supplied test set contains an image with contradictory labels; resolve it first.")
-    eligible = train.loc[~train.group.isin(test.group) & ~train.sha256.isin(set(test.sha256) | conflicts)]
+    # Remove matching filename groups and exact image copies before making folds.
+    groups_in_test = train["group"].isin(test["group"])
+    bytes_to_skip = set(test["sha256"]) | conflicts
+    bytes_match = train["sha256"].isin(bytes_to_skip)
+    eligible = train.loc[~groups_in_test & ~bytes_match]
     eligible = eligible.drop_duplicates("sha256").reset_index(drop=True)
     fold = StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=417)
-    i,j = next(fold.split(eligible, eligible.label, groups=eligible.group))
-    fit, valid = eligible.iloc[i].copy(), eligible.iloc[j].copy()
-    for left, right in [(fit,valid),(fit,test),(valid,test)]:
-        if set(left.group) & set(right.group) or set(left.sha256) & set(right.sha256):
+    fit_rows, validation_rows = next(fold.split(eligible, eligible.label, groups=eligible.group))
+    fit = eligible.iloc[fit_rows].copy()
+    valid = eligible.iloc[validation_rows].copy()
+    for left, right in [(fit, valid), (fit, test), (valid, test)]:
+        shared_groups = set(left.group) & set(right.group)
+        shared_bytes = set(left.sha256) & set(right.sha256)
+        if shared_groups or shared_bytes:
             raise ValueError("Image bytes or proxy groups cross a split boundary.")
     for part in [fit,valid]:
         if part.label.nunique()!=2:

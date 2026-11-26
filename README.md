@@ -22,6 +22,6 @@ python run_portfolio.py
 python -m unittest discover -s tests -v
 ```
 
-The first three reports write charts and JSON under `outputs/`. The small projects can print the saved tables or take a local course CSV. Their READMEs show both commands. The raw course datasets and model weights are not bundled.
+The first three reports write charts and JSON under `outputs/`. The small projects can print the saved tables or take a local course CSV. Their READMEs show which setting to edit for a local file. The raw course datasets and model weights are not bundled.
 
 The projects are AI-assisted adaptations of work run during Dataquest study sessions. The original course runs supplied the saved results. The scripts, checks and walkthroughs here were prepared with AI assistance; see each project for what can be rerun from the files provided.

@@ -30,6 +30,6 @@ python -m projects.disaster_tweets.report
 python -m projects.disaster_tweets.baseline
 ```
 
-The first command checks the winner's score from the [saved confusion matrix](evidence/holdout_counts.json). The second runs the baseline on fictional messages. To use the real data, get `train.csv` from [Kaggle's Natural Language Processing with Disaster Tweets competition](https://www.kaggle.com/competitions/nlp-getting-started/data) and pass its path with `--csv`.
+The first command checks the winner's score from the [saved confusion matrix](evidence/holdout_counts.json). The second runs the baseline on fictional messages. To use the real data, get `train.csv` from [Kaggle's Natural Language Processing with Disaster Tweets competition](https://www.kaggle.com/competitions/nlp-getting-started/data) and set `MESSAGE_CSV` near the top of [baseline.py](baseline.py).
 
-[train_networks.py](train_networks.py) takes the same `--csv` argument for the optional neural comparison. It needs a separate Python 3.12 environment with `requirements-neural.txt` and downloads pretrained DistilBERT weights on first use. The historical model comparison came from the Dataquest NLP capstone; it was not retrained for this version.
+[train_networks.py](train_networks.py) has its own `MESSAGE_CSV` setting for the optional neural comparison. It needs a separate Python 3.12 environment with `requirements-neural.txt` and downloads pretrained DistilBERT weights on first use. The historical model comparison came from the Dataquest NLP capstone; it was not retrained for this version.

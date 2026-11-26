@@ -12,9 +12,8 @@ From the repository root, with pandas installed:
 
 ```sh
 python projects/used_car_listings/analyze.py
-python projects/used_car_listings/analyze.py path/to/autos.csv
 ```
 
-The first command shows the saved results. With the original course CSV, the second reports how many rows survive each cut and rebuilds the two brand comparisons. The reader tries UTF-8 first and falls back to Latin-1, which was needed for the archived run.
+The command shows the saved results. To see how many rows survive each cut and rebuild both brand comparisons, set `LISTINGS_CSV = Path("path/to/autos.csv")` at the top of [analyze.py](analyze.py), then rerun it. The reader tries UTF-8 first and falls back to Latin-1, which was needed for the archived run.
 
 Source: Dataquest's *Exploring eBay Car Sales Data* project in Introduction to Pandas and NumPy for Data Analysis. The course CSV isn't included.

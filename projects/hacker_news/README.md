@@ -10,9 +10,8 @@ Run from the repository root. This one only uses Python's standard library.
 
 ```sh
 python projects/hacker_news/analyze.py
-python projects/hacker_news/analyze.py path/to/hacker_news.csv
 ```
 
-The first command prints the [saved hourly totals and medians](recorded_hours.csv) from the original run. The second reads the original CSV if you have it, groups titles by prefix and computes the hourly table again. The hour comes straight from the timestamp in the CSV; the course run didn't verify its timezone.
+The command prints the [saved hourly totals and medians](recorded_hours.csv) from the original run. To regroup the original posts by title and hour, set `POSTS_CSV = Path("path/to/hacker_news.csv")` at the top of [analyze.py](analyze.py), then rerun it. The hour comes straight from the timestamp in the CSV; the course run didn't verify its timezone.
 
 The source is Dataquest's *Exploring Hacker News Posts* project in Intermediate Python. The teaching sample excluded posts with zero comments, so it can tell us about the threads that did get replies. It isn't a guide to when a new post is most likely to get noticed.
