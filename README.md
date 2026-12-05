@@ -36,10 +36,3 @@ Each study includes its own run instructions, prediction script, and saved evalu
 | [Voice commands in noisy recordings](projects/noisy_voice_commands/) | Training on a mix of both audio conditions raised very-noisy accuracy from 96.0% to 97.9%. |
 | [Major and minor chord recognition](projects/major_minor_chords/) | Triad-fit features reached 94.0% accuracy on held-out recording families. |
 | [Melbourne house price prediction](projects/melbourne_house_prices/) | The model reduced mean absolute error from A$300,731 to A$148,517 on later sales. |
-
-## Version 2 additions
-
-Two projects have a `v2/` folder next to the original work, which is unchanged. Both re-analyse saved results without retraining. They were written with help from an AI assistant.
-
-- [Chest X-rays v2](projects/chest_xray/v2/): bootstrap error bars, plus thresholds chosen on one half of the 624 test scores and checked on the other half. With a threshold that keeps 95% sensitivity, ResNet50 flagged 48 normal images instead of 82 and missed 21 pneumonia images instead of 7.
-- [Disaster tweets v2](projects/disaster_tweets/v2/): 95% intervals on holdout F1. DistilBERT had the highest observed F1 (0.805, interval 0.780 to 0.828).
